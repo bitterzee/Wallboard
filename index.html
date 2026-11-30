@@ -2634,11 +2634,11 @@ document.addEventListener("click",e=>{ if(e.target.closest('[data-open="timerOv"
 
 /* ======================== ASK THE WALL ======================== */
 let askHist=[], askBusy=false, askRec=null;
-const ASK_SUG=()=>["What can I cook tonight?","Plan dinners for the weekend","Add milk and eggs to shopping","Start a 10 minute timer for rice",`What's on ${KID}'s calendar this week?`];
+const ASK_SUG=()=>["What can I cook tonight?","Plan dinners for the weekend","Add a recipe for ayam kecap","Add milk and eggs to shopping","Start a 10 minute timer for rice",`What's on ${KID}'s calendar this week?`];
 function openAsk(){ if($("menuOv").classList.contains("open")) close("menuOv"); renderAsk(); open("askOv"); setTimeout(()=>{ if(!isPhone()) $("askText").focus() },100) }
 function renderAsk(){
   $("askLog").innerHTML = askHist.length ? askHist.map(m=>`<div class="amsg ${m.role==="user"?"me":"ai"} ${m.think?"think":""}">${esc(m.text)}${m.actions&&m.actions.length?`<div class="acts">${m.actions.map(a=>`<div>${esc(a)}</div>`).join("")}</div>`:""}</div>`).join("")
-    : `<div class="amsg ai">Hi! Ask me anything about meals, shopping, what's in stock or ${esc(KID)}'s week. I can also make changes for you, like planning dinner or starting a timer.</div>`;
+    : `<div class="amsg ai">Hi! Ask me anything about meals, shopping, what's in stock or ${esc(KID)}'s week. I can also make changes for you, like planning dinner, adding a new recipe (tell me the dish, or paste one) or starting a timer.</div>`;
   $("askSug").innerHTML = askHist.length>2 ? "" : ASK_SUG().map(t=>`<button data-asks="${esc(t)}">${esc(t)}</button>`).join("");
   $("askLog").scrollTop=1e6;
 }
@@ -2647,7 +2647,7 @@ async function sendAsk(text){
   const hist=askHist.filter(m=>!m.think).map(m=>({role:m.role,text:m.text}));
   askHist.push({role:"user",text}); askHist.push({role:"assistant",text:"Thinking…",think:true}); renderAsk();
   try{ const d=await api.ai({action:"ask",text,history:hist}); askHist.pop(); askHist.push({role:"assistant",text:d.reply||"Done.",actions:d.actions||[]});
-    if((d.actions||[]).length){ await refreshAll(); syncShopping({quiet:true}) }
+    if((d.actions||[]).length){ if(d.actions.some(a=>/to the recipe book/.test(a))) LS.set("zingTry",0); await refreshAll(); syncShopping({quiet:true}) } // a new recipe gets its zinger on this refresh
     if(askSpoke && window.speechSynthesis){ const u=new SpeechSynthesisUtterance(d.reply||""); u.lang="en-US"; speechSynthesis.speak(u) } }
   catch(err){ askHist.pop(); askHist.push({role:"assistant",text:err.message||"Couldn't answer right now."}) }
   finally{ askBusy=false; askSpoke=false; renderAsk() }
@@ -3810,7 +3810,7 @@ async function start(){
 function fit(){ $("wall").style.setProperty("--s", Math.min(innerWidth/1080, innerHeight/810)); const ph=isPhone(); if(ph!==document.body.classList.contains("phone")){ renderWall(); if(!ph) markTab("today") } }
 fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
 /* Self-update: the wall checks for a newer published version and reloads itself */
-const APP_VERSION="2026-11-30.88";
+const APP_VERSION="2026-11-30.89";
 // Look for a newer version of the app itself and load it. Runs every 5 minutes, and straight away from the Refresh button.
 let lastTouch=Date.now(); addEventListener("pointerdown",()=>{ lastTouch=Date.now() },true);
 async function checkUpdate(manual){
