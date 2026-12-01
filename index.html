@@ -464,6 +464,7 @@ figure.up{opacity:.55;position:relative}figure.up.fail{opacity:.3;outline:2px so
 figure.up .spin{position:absolute;inset:auto auto 10px 10px;width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:upspin .8s linear infinite}
 figure.up.wait .spin{animation-play-state:paused}figure.up.fail .spin{display:none}
 @keyframes upspin{to{transform:rotate(360deg)}}
+.mn{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .dform{grid-template-columns:1fr 1fr}.dform .jwhat{grid-column:1/-1}.dform .pill{grid-column:1/-1;justify-self:start}
 .dsearch{width:100%;padding:.7em .9em;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s1);color:var(--fg);font-size:16px;margin-bottom:10px;box-sizing:border-box}
 .dw{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
@@ -1200,8 +1201,10 @@ body.phone .ck .nav button{min-height:84px;font-size:20px}
     <h2 class="sh">Daily words</h2>
     <p class="hint2">A thank-you note for Mama and a short line for the day. Both change every morning.</p>
     <label class="toggle"><input type="checkbox" id="wOn"> Show on the wall</label>
-    <div class="f"><label>Write today's note for Mama yourself (optional)<textarea id="mamaNote" maxlength="160" placeholder="Leave empty to use the note of the day"></textarea></label></div>
     <div class="row" style="margin-top:6px"><button class="pill dark" id="wSave">Save</button></div>
+    <div class="f" style="margin-top:14px"><label>Add your own note for Mama<textarea id="mamaNote" maxlength="160" placeholder="It joins the daily rotation with the others"></textarea></label></div>
+    <div class="row" style="margin-top:6px"><button class="pill" id="mnAdd">Add to the rotation</button></div>
+    <div id="mnList" class="mnlist"></div>
     <h2 class="sh">Account</h2>
     <p class="hint2" id="who2"></p>
   </div></div>
@@ -2986,7 +2989,16 @@ const MAMA_NOTES=()=>["Thank you for the hundred small things you do before anyo
 const MOTTOS=["Small steps still count.","Do the next right thing.","Progress over perfection.","Be kind, starting with yourself.","One thing at a time.","Today is a fresh page.","Breathe. You've got this.","Make today a little lighter.","Choose patience today.","Start where you are.","Good things take time.","Show up, then keep going.","Rest is part of the work.","Be curious today.","Smile at someone first.","Focus on what you can control.","A calm mind finds a way.","Celebrate the small wins.","Try once more.","Listen more than you speak.","Let today be easy.","You've done hard things before.","Begin again, as often as you need.","Leave things a little better than you found them.","Plan less, do more.","Choose courage over comfort.","Gratitude turns enough into plenty.","Keep it simple.","Be the calm in the room.","Finish one thing well."];
 const dayNo = () => Math.floor(new Date(today()+"T12:00:00Z")/864e5);
 const wordsOn = () => !wordsCfg || wordsCfg.on!==false;
-function mamaNote(){ return (wordsCfg && wordsCfg.note && wordsCfg.note_date===today()) ? wordsCfg.note : MAMA_NOTES()[dayNo()%MAMA_NOTES().length] }
+// Notes for Mama: the built-in ones plus any you add, one per day in turn
+const myNotes = () => { const w=wordsCfg||{}, m=[...(w.mine||[])]; if(w.note && !m.some(x=>x.text===w.note)) m.push({id:"old",text:w.note}); return m };
+function mamaNote(){ const pool=[...MAMA_NOTES(), ...myNotes().map(x=>x.text)]; return pool[dayNo()%pool.length] }
+function renderMyNotes(){ const m=myNotes(); $("mnList").innerHTML = m.length ? `<p class="hint2" style="margin:12px 0 6px">Your notes in the rotation (${m.length} of ${m.length+MAMA_NOTES().length})</p>`+m.map(x=>`<div class="mn"><span>${esc(x.text)}</span><button class="dw-x" data-mnx="${esc(x.id)}" aria-label="Remove">✕</button></div>`).join("") : "" }
+async function saveWords(msg){ renderWall(); renderMyNotes(); try{ await api.setState("words",wordsCfg); if(msg) toast(msg) }catch(e){ toast("Couldn't save that") } }
+$("mnAdd").onclick=()=>{ const t=$("mamaNote").value.trim(); if(!t){ toast("Write a note first"); return }
+  const w=wordsCfg||{on:true}; wordsCfg={...w, mine:[...myNotes().filter(x=>x.id!=="old"), ...(w.note&&!(w.mine||[]).some(x=>x.text===w.note)?[{id:uuid(),text:w.note}]:[]), {id:uuid(),text:t,by:me&&me.name,d:today()}].filter((x,i,a)=>a.findIndex(y=>y.text===x.text)===i), note:null, note_date:null};
+  $("mamaNote").value=""; saveWords("Added to the rotation") };
+$("mnList").onclick=e=>{ const b=e.target.closest("[data-mnx]"); if(!b) return; if(!twoTap("mn"+b.dataset.mnx,b,"Remove?")) return;
+  const id=b.dataset.mnx, w=wordsCfg||{}; wordsCfg={...w, mine:(w.mine||[]).filter(x=>x.id!==id), ...(id==="old"?{note:null,note_date:null}:{})}; saveWords("Removed") };
 const motto = () => MOTTOS[(dayNo()*7+3)%MOTTOS.length];
 function wordsHTML(cls=""){
   if(!wordsOn()) return "";
@@ -3607,11 +3619,10 @@ $("thmGrid").onclick=async e=>{ const b=e.target.closest("[data-pick-theme]"); i
 $("famSave").onclick=async()=>{ familyCfg={kid:$("famKid").value.trim()||null,mom:$("famMom").value.trim()||null}; applyFamily(); renderWall();
   try{ await api.setState("family",familyCfg); toast("Names saved") }catch(e){ toast("Couldn't save. Check your connection") } };
 $("wSave").onclick=async()=>{
-  const note=$("mamaNote").value.trim(); wordsCfg={on:$("wOn").checked,note:note||null,note_date:note?today():null}; renderWall();
-  try{ await api.setState("words",wordsCfg); toast(note?"Today's note for Mama saved":"Saved") }catch(e){ toast("Couldn't save that") }
+  wordsCfg={...(wordsCfg||{}), on:$("wOn").checked}; saveWords("Saved");
 };
 function renderDiag(){ const e=ERRS.slice(-3).reverse(); $("diag").innerHTML=`Version ${esc(APP_VERSION)}. Photos: ${photos.length} (${order.length} ready), last shown ${phStat.ok?new Date(phStat.ok).toLocaleTimeString(CONFIG.locale,{hour:"2-digit",minute:"2-digit"}):"not yet"}${phStat.kicks?`, restarted ${phStat.kicks}×`:""}, calls ${phStat.calls||0}, tried ${phStat.tries}, failed ${phStat.fails}${phStat.why?`, ${esc(phStat.why)}`:""}${phStat.err?` (${esc(phStat.err)})`:""}, mode ${esc(mode())}, every ${phSecs()}s. ${offline?"<b>Offline right now.</b> ":""}Last synced ${lastOk?new Date(lastOk).toLocaleString(CONFIG.locale,{weekday:"short",hour:"2-digit",minute:"2-digit"}):"not yet"}.${e.length?`<br>Recent problems: ${e.map(x=>esc(new Date(x.t).toLocaleTimeString(CONFIG.locale,{hour:"2-digit",minute:"2-digit"})+" "+x.where+": "+x.m)).join("; ")}`:" No problems logged."}` }
-function openSettings(){ renderDiag(); renderGeo(); renderSleep(); renderHelpers(); $("icUrl").value=(icloudCfg&&icloudCfg.url)||""; renderIcStat(); $("famKid").value=(familyCfg&&familyCfg.kid)||""; $("famMom").value=(familyCfg&&familyCfg.mom)||""; renderThemes(); rtDraft=JSON.parse(JSON.stringify(routine())); $("wOn").checked=wordsOn(); $("mamaNote").value=(wordsCfg&&wordsCfg.note_date===today()&&wordsCfg.note)||""; renderCalList(); renderRoutineEditor(); $("who2").textContent = DEMO ? "Demo mode." : `Signed in as ${me.name} (${me.email}).`; }
+function openSettings(){ renderMyNotes(); renderDiag(); renderGeo(); renderSleep(); renderHelpers(); $("icUrl").value=(icloudCfg&&icloudCfg.url)||""; renderIcStat(); $("famKid").value=(familyCfg&&familyCfg.kid)||""; $("famMom").value=(familyCfg&&familyCfg.mom)||""; renderThemes(); rtDraft=JSON.parse(JSON.stringify(routine())); $("wOn").checked=wordsOn(); $("mamaNote").value=""; renderCalList(); renderRoutineEditor(); $("who2").textContent = DEMO ? "Demo mode." : `Signed in as ${me.name} (${me.email}).`; }
 $("calColor").onclick=e=>{ const b=e.target.closest("[data-col]"); if(b){ calColor=b.dataset.col; renderCalList() } };
 $("calList").onclick=async e=>{ const b=e.target.closest("[data-delcal]"); if(!b) return; if(!twoTap("c"+b.dataset.delcal,b,"Tap to confirm")) return; try{ await api.deleteCalendar(b.dataset.delcal); await refreshAll() }catch(err){ toast("Couldn't remove it") } };
 $("calAdd").onsubmit=async e=>{
@@ -3810,7 +3821,7 @@ async function start(){
 function fit(){ $("wall").style.setProperty("--s", Math.min(innerWidth/1080, innerHeight/810)); const ph=isPhone(); if(ph!==document.body.classList.contains("phone")){ renderWall(); if(!ph) markTab("today") } }
 fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
 /* Self-update: the wall checks for a newer published version and reloads itself */
-const APP_VERSION="2026-11-30.89";
+const APP_VERSION="2026-12-01.90";
 // Look for a newer version of the app itself and load it. Runs every 5 minutes, and straight away from the Refresh button.
 let lastTouch=Date.now(); addEventListener("pointerdown",()=>{ lastTouch=Date.now() },true);
 async function checkUpdate(manual){
