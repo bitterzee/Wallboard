@@ -218,15 +218,15 @@ select.pill{appearance:none;-webkit-appearance:none;background:var(--s1)}
 
 /* recipe book */
 .book{flex:1;display:grid;grid-template-columns:minmax(270px,340px) 1fr;min-height:0}
-.list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
 .list .top{padding:14px 14px 8px}
 .search,.f input,.f textarea{width:100%;padding:.8em 1em;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s1);font-size:16px;color:var(--fg)}
 .search::placeholder,.f input::placeholder,.f textarea::placeholder,.shopadd input::placeholder,.sheetbox input::placeholder{color:var(--fg3)}
 .cats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .cats button{background:var(--s1);border-radius:99px;padding:.4em .95em;font-size:14px;font-weight:600;color:var(--fg2)}
 .cats button.on{background:var(--fg);color:var(--bg)}
-.items{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 8px 12px}
-.item{display:flex;gap:14px;align-items:center;padding:10px;border-radius:var(--r-md);width:100%;text-align:left}
+.items{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 8px 12px}
+.item{display:flex;gap:14px;align-items:center;padding:10px;border-radius:var(--r-md);width:100%;max-width:100%;min-width:0;text-align:left;box-sizing:border-box}
 .item.sel{background:var(--s1)}
 .th{width:56px;height:56px;border-radius:var(--r-sm);background:var(--s2) center/cover;flex:none;display:grid;place-items:center;font-size:26px;font-weight:200;color:var(--fg2)}
 .item b{display:block;font-weight:600;font-size:16px}
@@ -346,6 +346,7 @@ body.phone .pmeal .ml{width:70px}
 
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,8px);background:var(--fg);color:var(--bg);padding:.75em 1.3em;border-radius:99px;z-index:40;opacity:0;transition:opacity .25s,transform .25s var(--ease);pointer-events:none;font-weight:600;font-size:15px}
 .toast{max-width:calc(100vw - 32px);width:max-content;text-align:center}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overflow-x:hidden;max-width:100vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .demo-badge{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;z-index:40}
@@ -457,13 +458,14 @@ html,body{overflow-x:hidden;max-width:100vw}
 .kid-row .kid-r{font-size:15px;padding:3px 2px}
 .zing{font-style:italic;color:var(--accent);font-size:16px;line-height:1.35;margin:4px 0 2px;opacity:.95}
 .m-rc .zing{font-size:14px;margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item>span:last-child{min-width:0}.item .zl{display:block;font-size:13px;color:var(--fg2);font-style:italic;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.item>span:last-child{min-width:0}.item .zl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;line-height:1.35;color:var(--fg2);font-style:italic;margin-top:3px;overflow:hidden;white-space:normal;max-width:100%}
 .upbar{position:relative;margin:10px 20px 0;padding:10px 14px;border-radius:14px;background:rgba(var(--s1-rgb),.9);border:1px solid var(--line);font-size:14px;font-weight:600;overflow:hidden}
 .upbar i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);transition:width .4s}
 figure.up{opacity:.55;position:relative}figure.up.fail{opacity:.3;outline:2px solid #e46b5e}
 figure.up .spin{position:absolute;inset:auto auto 10px 10px;width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:upspin .8s linear infinite}
 figure.up.wait .spin{animation-play-state:paused}figure.up.fail .spin{display:none}
 @keyframes upspin{to{transform:rotate(360deg)}}
+body.phone .listfoot{padding-right:84px!important}
 .mn{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .dform{grid-template-columns:1fr 1fr}.dform .jwhat{grid-column:1/-1}.dform .pill{grid-column:1/-1;justify-self:start}
 .dsearch{width:100%;padding:.7em .9em;border:1px solid var(--line);border-radius:var(--r-md);background:var(--s1);color:var(--fg);font-size:16px;margin-bottom:10px;box-sizing:border-box}
@@ -1039,7 +1041,7 @@ body.phone .ck .n{font-size:15px}
 body.phone .ck .nav button{min-height:84px;font-size:20px}
 
 @media (max-width:760px){
-  .book{grid-template-columns:1fr}
+  .book{grid-template-columns:minmax(0,1fr)}
   .book .detail{display:none}
   .book.show-detail .list{display:none}
   .book.show-detail .detail{display:block}
@@ -1109,7 +1111,7 @@ body.phone .ck .nav button{min-height:84px;font-size:20px}
         <div class="cats" id="cats"></div>
       </div>
       <div class="items" id="items"></div>
-      <div style="padding:12px;border-top:1px solid var(--line);display:flex;gap:8px"><button class="pill dark" id="bNew" style="flex:1">+ Add recipe</button><button class="pill" id="bImport" style="flex:1">Import link</button></div>
+      <div class="listfoot" style="padding:12px;border-top:1px solid var(--line);display:flex;gap:8px"><button class="pill dark" id="bNew" style="flex:1">+ Add recipe</button><button class="pill" id="bImport" style="flex:1">Import link</button></div>
     </aside>
     <article class="detail" id="detail"></article>
   </div>
@@ -3821,7 +3823,7 @@ async function start(){
 function fit(){ $("wall").style.setProperty("--s", Math.min(innerWidth/1080, innerHeight/810)); const ph=isPhone(); if(ph!==document.body.classList.contains("phone")){ renderWall(); if(!ph) markTab("today") } }
 fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
 /* Self-update: the wall checks for a newer published version and reloads itself */
-const APP_VERSION="2026-12-02.91";
+const APP_VERSION="2026-12-02.92";
 // Look for a newer version of the app itself and load it. Runs every 5 minutes, and straight away from the Refresh button.
 let lastTouch=Date.now(); addEventListener("pointerdown",()=>{ lastTouch=Date.now() },true);
 async function checkUpdate(manual){
