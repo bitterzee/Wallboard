@@ -3510,7 +3510,7 @@ $("tsGo").onclick=async()=>{
 function openImport(){ $("impUrl").value=""; $("impErr").textContent=""; $("impProg").textContent=""; $("impGo").textContent="Import link"; open("importOv"); if(!isPhone()) setTimeout(()=>$("impUrl").focus(),50) }
 function fromImport(d, fallbackUrl){
   close("importOv");
-  if(!$("bookOv").classList.contains("open")) (isPhone()?tab("recipes"):open("bookOv"));
+  if(!$("bookOv").classList.contains("open")) open("bookOv"); // the editor lives in the recipe book, so it must be open (the old "recipes" phone tab no longer exists)
   editRecipe({title:d.title||"",category:d.category||"",cook_time:d.cook_time||"",serves:d.serves||"",ingredients:d.ingredients||[],steps:d.steps||[],notes:d.notes||"",source_url:d.source_url||fallbackUrl||null,source_kind:d.source_kind||kindOf(d.source_url||fallbackUrl),photo_path:d.photo_path||null,_imported:true,_partial:!!d.partial,_message:d.message||null});
 }
 function loadScript(src,integrity){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; if(integrity){ s.integrity=integrity; s.crossOrigin="anonymous" } s.onload=res; s.onerror=()=>rej(new Error("load")); document.head.appendChild(s) }) }
@@ -3821,7 +3821,7 @@ async function start(){
 function fit(){ $("wall").style.setProperty("--s", Math.min(innerWidth/1080, innerHeight/810)); const ph=isPhone(); if(ph!==document.body.classList.contains("phone")){ renderWall(); if(!ph) markTab("today") } }
 fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
 /* Self-update: the wall checks for a newer published version and reloads itself */
-const APP_VERSION="2026-12-01.90";
+const APP_VERSION="2026-12-02.91";
 // Look for a newer version of the app itself and load it. Runs every 5 minutes, and straight away from the Refresh button.
 let lastTouch=Date.now(); addEventListener("pointerdown",()=>{ lastTouch=Date.now() },true);
 async function checkUpdate(manual){
